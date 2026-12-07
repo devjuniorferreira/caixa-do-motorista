@@ -329,6 +329,12 @@ details.inner { margin: 12px 0 0; padding: 10px 12px; background: var(--bg); }
   function inNum(n, max) { return n == null ? '' : n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: max || 2, useGrouping: false }); }
   function brl(n) { return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
   function lit(n) { return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' L'; }
+  // Combustíveis: aditivado tem preço próprio, então é guardado como tipo separado do comum.
+  var FUELS = [['etanol', 'Etanol'], ['etanol-aditivado', 'Etanol aditivado'], ['gasolina', 'Gasolina'], ['gasolina-aditivada', 'Gasolina aditivada']];
+  function fuelName(f) {
+    for (var i = 0; i < FUELS.length; i++) if (FUELS[i][0] === f) return FUELS[i][1];
+    return f || '';
+  }
   function kmf(n) { return n.toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + ' km'; }
   function dec1(n) { return n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
   function hrs(n) { return n.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' h'; }
@@ -572,7 +578,7 @@ details.inner { margin: 12px 0 0; padding: 10px 12px; background: var(--bg); }
     var h = '<div class="cat" data-cat="' + esc(c.id) + '"><h3 class="cat-title">' + dot(c.id) + esc(c.name) + '</h3>';
     if (c.fuel) {
       h += '<div class="row2"><div>' + money(p + '-a', 'Valor pago', '50,00', 'in-amount') + '</div><div>' + money(p + '-p', 'Preço do litro', '5,00', 'in-price') + '</div></div>' +
-        '<label for="' + p + '-t">Combustível</label><select id="' + p + '-t" class="in-type"><option value="etanol">Etanol</option><option value="gasolina">Gasolina</option></select>' +
+        '<label for="' + p + '-t">Combustível</label><select id="' + p + '-t" class="in-type">' + FUELS.map(function (f) { return '<option value="' + f[0] + '">' + f[1] + '</option>'; }).join('') + '</select>' +
         '<p class="help in-hint" hidden></p><p class="calc in-liters"></p>';
     } else {
       h += money(p + '-a', c.kind === 'ganho' ? 'Valor recebido' : 'Valor gasto', '0,00', 'in-amount');
@@ -655,7 +661,7 @@ details.inner { margin: 12px 0 0; padding: 10px 12px; background: var(--bg); }
     var e = lastFuelEntry(b.dataset.cat, fuel);
     if (e) {
       pin.value = inNum(e.price, 3); pin.dataset.auto = '1';
-      hint.textContent = 'Preço do seu último abastecimento de ' + fuel + '. Toque no preço para mudar.';
+      hint.textContent = 'Preço do seu último abastecimento de ' + fuelName(fuel).toLowerCase() + '. Toque no preço para mudar.';
       hint.hidden = false;
     } else {
       pin.value = ''; pin.dataset.auto = ''; hint.hidden = true;
@@ -665,7 +671,7 @@ details.inner { margin: 12px 0 0; padding: 10px 12px; background: var(--bg); }
   function updLiters(b) {
     var a = num(b.querySelector('.in-amount').value), p = num(b.querySelector('.in-price').value);
     b.querySelector('.in-liters').innerHTML = (a > 0 && p > 0)
-      ? 'Entraram <span class="num">' + lit(a / p) + '</span> de ' + b.querySelector('.in-type').value
+      ? 'Entraram <span class="num">' + lit(a / p) + '</span> de ' + fuelName(b.querySelector('.in-type').value).toLowerCase()
       : 'Preencha o valor pago e o preço do litro para ver quantos litros entraram.';
   }
   function saveDay() {
@@ -753,7 +759,7 @@ details.inner { margin: 12px 0 0; padding: 10px 12px; background: var(--bg); }
   function entryLabel(e) {
     var main = esc(catName(e.cat)) + (e.sub ? ' · ' + esc(e.sub) : '');
     var subs = [];
-    if (e.liters) subs.push((e.fuel ? esc(e.fuel) + ', ' : '') + lit(e.liters) + ' a ' + brl(e.price || 0) + ' o litro');
+    if (e.liters) subs.push((e.fuel ? esc(fuelName(e.fuel)) + ', ' : '') + lit(e.liters) + ' a ' + brl(e.price || 0) + ' o litro');
     if (e.fixed) subs.push('gasto fixo');
     if (e.note) subs.push(esc(e.note));
     return main + (subs.length ? '<span class="sub">' + subs.join(' · ') + '</span>' : '');
